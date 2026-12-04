@@ -1,0 +1,121 @@
+@if (wniosek.error()) {
+  <div class="alert alert-error">Nie znaleziono wniosku.</div>
+  <a routerLink="/wnioski" class="btn">← Wróć do listy</a>
+} @else if (wniosek.value(); as w) {
+  <div class="head">
+    <div>
+      <h1>Wniosek o przyznanie Karty</h1>
+      <p class="muted">
+        Nr <strong>{{ w.numer }}</strong> · złożony {{ w.dataZlozenia | date: 'dd.MM.yyyy, HH:mm' }} ·
+        <span class="badge">{{ w.status | nazwa: s()?.statusy }}</span>
+      </p>
+    </div>
+    <div class="actions no-print">
+      <a routerLink="/wnioski" class="btn">← Lista</a>
+      <button type="button" class="btn btn-primary" (click)="drukuj()">Drukuj</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Organ właściwy do przyznania Karty</h2>
+    <dl class="kv">
+      <dt>Nazwa Organu</dt>
+      <dd>{{ w.organNazwa }}</dd>
+      <dt>Adres Organu</dt>
+      <dd>{{ w.organAdres }}</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Wnioskodawca</h2>
+    <dl class="kv">
+      <dt>Tytuł przyznania Karty</dt>
+      <dd>
+        {{ w.tytul | nazwa: s()?.tytuly }}
+        @if (w.tytulOpis) { – {{ w.tytulOpis }} }
+      </dd>
+      <dt>Imię (imiona) i nazwisko</dt>
+      <dd>{{ w.wnioskodawca.imiona }} {{ w.wnioskodawca.nazwisko }}</dd>
+      <dt>Identyfikacja</dt>
+      <dd>{{ tozsamosc(w.wnioskodawca) }}</dd>
+      @if (w.numerDokumentuUprawniajacego) {
+        <dt>Dokument uprawniający do złożenia wniosku</dt>
+        <dd>{{ w.numerDokumentuUprawniajacego }}</dd>
+      }
+      @if (w.numerEwidencyjnyPsp) {
+        <dt>Numer ewidencyjny strażaka PSP</dt>
+        <dd>{{ w.numerEwidencyjnyPsp }}</dd>
+      }
+      @if (w.numerLegitymacjiOsp) {
+        <dt>Numer legitymacji strażaka ratownika OSP</dt>
+        <dd>{{ w.numerLegitymacjiOsp }}</dd>
+      }
+      @if (w.numerLegitymacjiWeterana) {
+        <dt>Numer legitymacji weterana</dt>
+        <dd>{{ w.numerLegitymacjiWeterana }}</dd>
+      }
+      @if (w.numerLegitymacjiWeteranaPoszkodowanego) {
+        <dt>Numer legitymacji weterana poszkodowanego</dt>
+        <dd>{{ w.numerLegitymacjiWeteranaPoszkodowanego }}</dd>
+      }
+      <dt>Adres do korespondencji</dt>
+      <dd>{{ adres(w.adresKorespondencyjny) }}</dd>
+      <dt>Telefon</dt>
+      <dd>{{ w.telefon || '—' }}</dd>
+      <dt>E-mail</dt>
+      <dd>{{ w.email || '—' }}</dd>
+    </dl>
+  </section>
+
+  @if (w.czlonkowieRodziny.length) {
+    <section class="card">
+      <h2>Członkowie rodziny objęci wnioskiem</h2>
+      @for (c of w.czlonkowieRodziny; track c.id; let i = $index) {
+        <h3>{{ i + 1 }}. {{ c.dane.imiona }} {{ c.dane.nazwisko }}</h3>
+        <dl class="kv">
+          <dt>Identyfikacja</dt>
+          <dd>{{ tozsamosc(c.dane) }}</dd>
+          <dt>Stan cywilny</dt>
+          <dd>{{ c.stanCywilny | nazwa: s()?.stanyCywilne }}</dd>
+          <dt>Stopień pokrewieństwa</dt>
+          <dd>{{ c.stopienPokrewienstwa | nazwa: s()?.stopniePokrewienstwa }}</dd>
+          @if (c.planowanyTerminUkonczeniaNauki) {
+            <dt>Planowany termin ukończenia nauki</dt>
+            <dd>{{ c.planowanyTerminUkonczeniaNauki | date: 'dd.MM.yyyy' }}</dd>
+          }
+          @if (c.niezdolnosc) {
+            <dt>Oświadczenie o niezdolności</dt>
+            <dd>{{ c.niezdolnosc | nazwa: s()?.niezdolnosci }}</dd>
+          }
+        </dl>
+      }
+    </section>
+  }
+
+  @if (w.oswiadczenieWladzaRodzicielska || w.klauzula) {
+    <section class="card">
+      <h2>Oświadczenia</h2>
+      @if (w.oswiadczenieWladzaRodzicielska) {
+        <p class="oswiadczenie">
+          ☑ Oświadczam, że nie jestem i nie byłem(-am) pozbawiony(-a) władzy rodzicielskiej ani ograniczony(-a) we
+          władzy rodzicielskiej przez umieszczenie dziecka w pieczy zastępczej.
+        </p>
+      }
+      @if (w.klauzula) {
+        <p class="oswiadczenie"><strong>☑ „{{ w.klauzula }}”</strong></p>
+      }
+    </section>
+  }
+
+  <section class="card">
+    <h2>Rodzaj Karty</h2>
+    <p>
+      {{ w.rodzajKarty | nazwa: s()?.rodzajeKarty }}
+      @if (w.brakUprawnieniaDoKartyElektronicznej) {
+        <span class="muted">(wnioskodawca nie posiada uprawnienia do karty elektronicznej – wyłącznie karta tradycyjna)</span>
+      }
+    </p>
+  </section>
+} @else {
+  <p class="muted">Ładowanie…</p>
+}

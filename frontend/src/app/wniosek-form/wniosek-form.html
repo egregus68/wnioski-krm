@@ -1,0 +1,315 @@
+@if (zlozony(); as w) {
+  <section class="card success" role="status">
+    <h1>Wniosek został złożony</h1>
+    <p>Numer wniosku: <strong>{{ w.numer }}</strong></p>
+    <p>Wniosek został przekazany do: <strong>{{ w.organNazwa }}</strong>.</p>
+    <div class="actions">
+      <a class="btn btn-primary" [routerLink]="['/wnioski', w.id]">Zobacz / wydrukuj wniosek</a>
+      <button type="button" class="btn" (click)="nowyWniosek()">Złóż kolejny wniosek</button>
+    </div>
+  </section>
+} @else if (slowniki() === null) {
+  <div class="alert alert-error">Nie udało się pobrać danych słownikowych. Sprawdź, czy serwer aplikacji działa.</div>
+} @else if (slowniki(); as s) {
+  <h1>Wniosek o przyznanie Karty</h1>
+  <p class="lead">Pola oznaczone <span class="req">*</span> są wymagane.</p>
+
+  <form [formGroup]="form" (ngSubmit)="zloz()" novalidate>
+    <!-- ===== 1. Organ ===== -->
+    <fieldset class="card">
+      <legend><span class="step">1</span> Organ właściwy do przyznania Karty</legend>
+      <div class="field">
+        <label for="organNazwa">Nazwa Organu <span class="req">*</span></label>
+        <input id="organNazwa" formControlName="organNazwa" />
+        @if (blad(form.controls.organNazwa); as e) { <small class="err">{{ e }}</small> }
+      </div>
+      <div class="field">
+        <label for="organAdres">Adres Organu <span class="req">*</span></label>
+        <textarea id="organAdres" rows="2" formControlName="organAdres"></textarea>
+        @if (blad(form.controls.organAdres); as e) { <small class="err">{{ e }}</small> }
+      </div>
+    </fieldset>
+
+    <!-- ===== 2. Tytuł ===== -->
+    <fieldset class="card">
+      <legend><span class="step">2</span> Tytuł przyznania Karty</legend>
+      <div class="field">
+        <label for="tytul">Z jakiego tytułu ma zostać przyznana Karta <span class="req">*</span></label>
+        <select id="tytul" formControlName="tytul">
+          <option value="" disabled>— wybierz —</option>
+          @for (t of s.tytuly; track t.kod) { <option [value]="t.kod">{{ t.nazwa }}</option> }
+        </select>
+        @if (blad(form.controls.tytul); as e) { <small class="err">{{ e }}</small> }
+      </div>
+      @if (form.controls.tytulOpis.enabled) {
+        <div class="field">
+          <label for="tytulOpis">Opis tytułu <span class="req">*</span></label>
+          <input id="tytulOpis" formControlName="tytulOpis" />
+          @if (blad(form.controls.tytulOpis); as e) { <small class="err">{{ e }}</small> }
+        </div>
+      }
+      @if (numerSzczegolny(); as n) {
+        <div class="field">
+          <label [for]="n.pole">{{ n.etykieta }} <span class="req">*</span></label>
+          <input [id]="n.pole" [formControlName]="n.pole" />
+          @if (blad(form.get(n.pole)); as e) { <small class="err">{{ e }}</small> }
+        </div>
+      }
+      <div class="field">
+        <label for="numerDokumentuUprawniajacego">
+          Numer legitymacji służbowej, seria i numer książeczki wojskowej, numer renty lub innego dokumentu
+          uprawniającego do złożenia wniosku
+        </label>
+        <input id="numerDokumentuUprawniajacego" formControlName="numerDokumentuUprawniajacego" />
+        <small class="hint">Wypełnij, o ile posiadasz.</small>
+        @if (blad(form.controls.numerDokumentuUprawniajacego); as e) { <small class="err">{{ e }}</small> }
+      </div>
+    </fieldset>
+
+    <!-- ===== 3. Wnioskodawca ===== -->
+    <fieldset class="card">
+      <legend><span class="step">3</span> Dane wnioskodawcy</legend>
+      <ng-container
+        [ngTemplateOutlet]="osoba"
+        [ngTemplateOutletContext]="{ $implicit: form.controls.wnioskodawca, id: 'wn' }" />
+    </fieldset>
+
+    <!-- ===== 4. Adres i kontakt ===== -->
+    <fieldset class="card">
+      <legend><span class="step">4</span> Adres do korespondencji i kontakt</legend>
+      <div class="grid grid-3" formGroupName="adresKorespondencyjny">
+        <div class="field span-2">
+          <label for="ulica">Ulica</label>
+          <input id="ulica" formControlName="ulica" autocomplete="address-line1" />
+        </div>
+        <div class="grid grid-2 gap-sm">
+          <div class="field">
+            <label for="nrDomu">Nr domu <span class="req">*</span></label>
+            <input id="nrDomu" formControlName="nrDomu" />
+            @if (blad(form.get('adresKorespondencyjny.nrDomu')); as e) { <small class="err">{{ e }}</small> }
+          </div>
+          <div class="field">
+            <label for="nrLokalu">Nr lokalu</label>
+            <input id="nrLokalu" formControlName="nrLokalu" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="kodPocztowy">Kod pocztowy <span class="req">*</span></label>
+          <input id="kodPocztowy" formControlName="kodPocztowy" autocomplete="postal-code" placeholder="00-000" />
+          @if (blad(form.get('adresKorespondencyjny.kodPocztowy')); as e) { <small class="err">{{ e }}</small> }
+        </div>
+        <div class="field">
+          <label for="miejscowosc">Miejscowość <span class="req">*</span></label>
+          <input id="miejscowosc" formControlName="miejscowosc" autocomplete="address-level2" />
+          @if (blad(form.get('adresKorespondencyjny.miejscowosc')); as e) { <small class="err">{{ e }}</small> }
+        </div>
+        <div class="field">
+          <label for="kraj">Kraj <span class="req">*</span></label>
+          <input id="kraj" formControlName="kraj" autocomplete="country-name" />
+          @if (blad(form.get('adresKorespondencyjny.kraj')); as e) { <small class="err">{{ e }}</small> }
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="field">
+          <label for="telefon">Numer telefonu</label>
+          <input id="telefon" type="tel" formControlName="telefon" autocomplete="tel" />
+          <small class="hint">O ile posiadasz.</small>
+          @if (blad(form.controls.telefon); as e) { <small class="err">{{ e }}</small> }
+        </div>
+        <div class="field">
+          <label for="email">Adres poczty elektronicznej</label>
+          <input id="email" type="email" formControlName="email" autocomplete="email" />
+          <small class="hint">O ile posiadasz.</small>
+          @if (blad(form.controls.email); as e) { <small class="err">{{ e }}</small> }
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- ===== 5. Członkowie rodziny ===== -->
+    <fieldset class="card">
+      <legend><span class="step">5</span> Członkowie rodziny</legend>
+      <label class="check">
+        <input type="checkbox" formControlName="dotyczyCzlonkowRodziny" />
+        Ubiegam się o przyznanie Karty w imieniu członka rodziny
+      </label>
+      @if (blad(form.get('dotyczyCzlonkowRodziny')); as e) { <small class="err">{{ e }}</small> }
+
+      @if (form.controls.dotyczyCzlonkowRodziny.value) {
+        <div formArrayName="czlonkowieRodziny">
+          @for (g of czlonkowie.controls; track g; let i = $index) {
+            <section class="member" [formGroupName]="i">
+              <header class="member__head">
+                <h3>Członek rodziny nr {{ i + 1 }}</h3>
+                <button type="button" class="btn btn-link danger" (click)="usunCzlonka(i)">Usuń</button>
+              </header>
+
+              <ng-container
+                [ngTemplateOutlet]="osoba"
+                [ngTemplateOutletContext]="{ $implicit: g.get('dane'), id: 'cz' + i, czlonek: true }" />
+
+              <div class="grid grid-2">
+                <div class="field">
+                  <label [for]="'stan' + i">Stan cywilny <span class="req">*</span></label>
+                  <select [id]="'stan' + i" formControlName="stanCywilny">
+                    <option value="" disabled>— wybierz —</option>
+                    @for (o of s.stanyCywilne; track o.kod) { <option [value]="o.kod">{{ o.nazwa }}</option> }
+                  </select>
+                  @if (blad(g.get('stanCywilny')); as e) { <small class="err">{{ e }}</small> }
+                </div>
+                <div class="field">
+                  <label [for]="'pokr' + i">Stopień pokrewieństwa w stosunku do wnioskodawcy <span class="req">*</span></label>
+                  <select [id]="'pokr' + i" formControlName="stopienPokrewienstwa">
+                    <option value="" disabled>— wybierz —</option>
+                    @for (o of s.stopniePokrewienstwa; track o.kod) { <option [value]="o.kod">{{ o.nazwa }}</option> }
+                  </select>
+                  @if (blad(g.get('stopienPokrewienstwa')); as e) { <small class="err">{{ e }}</small> }
+                </div>
+              </div>
+
+              @if (g.get('uczySiePowyzej18')?.enabled) {
+                <div class="subcard">
+                  <p class="subcard__title">Oświadczenia dotyczące dziecka</p>
+                  @let w = wiekZPesel(g.get('dane.pesel')?.value);
+                  @if (w !== null) {
+                    <p class="hint">Wiek wyliczony z numeru PESEL: {{ w }} lat.</p>
+                  }
+                  <label class="check">
+                    <input type="checkbox" formControlName="uczySiePowyzej18" />
+                    Dziecko w wieku powyżej 18. roku życia uczy się w szkole lub w uczelni
+                  </label>
+                  @if (g.get('planowanyTerminUkonczeniaNauki')?.enabled) {
+                    <div class="field narrow">
+                      <label [for]="'nauka' + i">Oświadczam, że planowany termin ukończenia nauki to <span class="req">*</span></label>
+                      <input [id]="'nauka' + i" type="date" formControlName="planowanyTerminUkonczeniaNauki" />
+                      @if (blad(g.get('planowanyTerminUkonczeniaNauki')); as e) { <small class="err">{{ e }}</small> }
+                    </div>
+                  }
+                  <div class="field">
+                    <label [for]="'niezd' + i">Oświadczenie o niezdolności dziecka</label>
+                    <select [id]="'niezd' + i" formControlName="niezdolnosc">
+                      <option value="">— nie dotyczy —</option>
+                      @for (o of s.niezdolnosci; track o.kod) { <option [value]="o.kod">Oświadczam, że dziecko ma orzeczoną: {{ o.nazwa.toLowerCase() }}</option> }
+                    </select>
+                  </div>
+                </div>
+              }
+            </section>
+          }
+        </div>
+        @if (czlonkowie.length < 20) {
+          <button type="button" class="btn" (click)="dodajCzlonka()">+ Dodaj członka rodziny</button>
+        }
+      }
+    </fieldset>
+
+    <!-- ===== 6. Oświadczenia ===== -->
+    @if (saDzieci()) {
+      <fieldset class="card">
+        <legend><span class="step">6</span> Oświadczenia</legend>
+        <p class="hint">
+          Oświadczenia zawarte we wniosku składa się pod rygorem odpowiedzialności karnej za składanie fałszywych
+          oświadczeń.
+        </p>
+        <label class="check">
+          <input type="checkbox" formControlName="oswiadczenieWladzaRodzicielska" />
+          <span>
+            Oświadczam, że nie jestem i nie byłem(-am) pozbawiony(-a) władzy rodzicielskiej ani ograniczony(-a) we
+            władzy rodzicielskiej przez umieszczenie dziecka w pieczy zastępczej. <span class="req">*</span>
+          </span>
+        </label>
+        @if (blad(form.controls.oswiadczenieWladzaRodzicielska); as e) { <small class="err">{{ e }}</small> }
+        <label class="check klauzula">
+          <input type="checkbox" formControlName="klauzulaOdpowiedzialnosci" />
+          <span><strong>„{{ s.klauzula }}”</strong> <span class="req">*</span></span>
+        </label>
+        @if (blad(form.controls.klauzulaOdpowiedzialnosci); as e) { <small class="err">{{ e }}</small> }
+      </fieldset>
+    }
+
+    <!-- ===== 7. Rodzaj karty ===== -->
+    <fieldset class="card">
+      <legend><span class="step">{{ saDzieci() ? 7 : 6 }}</span> Rodzaj Karty</legend>
+      <label class="check">
+        <input type="checkbox" formControlName="brakUprawnieniaDoKartyElektronicznej" />
+        Nie posiadam uprawnienia do posiadania karty elektronicznej
+      </label>
+      <div class="radios" role="radiogroup" aria-label="Rodzaj Karty">
+        @for (r of s.rodzajeKarty; track r.kod) {
+          @let zablokowana = r.kod === 'ELEKTRONICZNA' && form.controls.brakUprawnieniaDoKartyElektronicznej.value;
+          <label class="radio" [class.disabled]="zablokowana">
+            <input type="radio" formControlName="rodzajKarty" [value]="r.kod" [attr.disabled]="zablokowana ? '' : null" />
+            {{ r.nazwa }}
+          </label>
+        }
+      </div>
+      @if (form.controls.brakUprawnieniaDoKartyElektronicznej.value) {
+        <small class="hint">Wniosek dotyczy wyłącznie karty tradycyjnej.</small>
+      }
+      @if (blad(form.controls.rodzajKarty); as e) { <small class="err">{{ e }}</small> }
+    </fieldset>
+
+    @if (bladOgolny(); as e) {
+      <div class="alert alert-error" role="alert">
+        {{ e }}
+        @if (bledyNiezmapowane().length) {
+          <ul>
+            @for (b of bledyNiezmapowane(); track b.pole) { <li>{{ b.komunikat }}</li> }
+          </ul>
+        }
+      </div>
+    }
+
+    <div class="actions end">
+      <button type="submit" class="btn btn-primary btn-lg" [disabled]="wysylanie()">
+        {{ wysylanie() ? 'Wysyłanie…' : 'Złóż wniosek' }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <p class="muted">Ładowanie formularza…</p>
+}
+
+<!-- Wspólny fragment: imiona, nazwisko, PESEL lub dokument tożsamości -->
+<ng-template #osoba let-g let-id="id" let-czlonek="czlonek">
+  <div [formGroup]="g">
+    <div class="grid grid-2">
+      <div class="field">
+        <label [for]="id + '-imiona'">Imię (imiona) <span class="req">*</span></label>
+        <input [id]="id + '-imiona'" formControlName="imiona" [attr.autocomplete]="czlonek ? 'off' : 'given-name'" />
+        @if (blad(g.get('imiona')); as e) { <small class="err">{{ e }}</small> }
+      </div>
+      <div class="field">
+        <label [for]="id + '-nazwisko'">Nazwisko <span class="req">*</span></label>
+        <input [id]="id + '-nazwisko'" formControlName="nazwisko" [attr.autocomplete]="czlonek ? 'off' : 'family-name'" />
+        @if (blad(g.get('nazwisko')); as e) { <small class="err">{{ e }}</small> }
+      </div>
+    </div>
+    <label class="check">
+      <input type="checkbox" formControlName="brakPesel" />
+      Nie nadano numeru PESEL
+    </label>
+    @if (g.get('pesel').enabled) {
+      <div class="field narrow">
+        <label [for]="id + '-pesel'">Numer PESEL <span class="req">*</span></label>
+        <input [id]="id + '-pesel'" formControlName="pesel" inputmode="numeric" maxlength="11" />
+        @if (blad(g.get('pesel')); as e) { <small class="err">{{ e }}</small> }
+      </div>
+    } @else if (slowniki(); as s) {
+      <div class="grid grid-2">
+        <div class="field">
+          <label [for]="id + '-typdok'">Rodzaj dokumentu tożsamości <span class="req">*</span></label>
+          <select [id]="id + '-typdok'" formControlName="typDokumentu">
+            <option value="" disabled>— wybierz —</option>
+            @for (o of s.typyDokumentow; track o.kod) { <option [value]="o.kod">{{ o.nazwa }}</option> }
+          </select>
+          @if (blad(g.get('typDokumentu')); as e) { <small class="err">{{ e }}</small> }
+        </div>
+        <div class="field">
+          <label [for]="id + '-nrdok'">Numer dokumentu potwierdzającego tożsamość <span class="req">*</span></label>
+          <input [id]="id + '-nrdok'" formControlName="numerDokumentu" />
+          @if (blad(g.get('numerDokumentu')); as e) { <small class="err">{{ e }}</small> }
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>
