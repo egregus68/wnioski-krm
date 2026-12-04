@@ -14,6 +14,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { BladPola, OdpowiedzBledu, Organ, TytulPrzyznania, Wniosek, WniosekRequest } from '../core/model';
 import { dataUrodzeniaZPesel, peselValidator, wiek } from '../core/pesel';
 
@@ -57,6 +58,7 @@ function przelacz(c: AbstractControl, aktywna: boolean): void {
 export class WniosekForm {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject(ElementRef<HTMLElement>);
 
@@ -116,6 +118,7 @@ export class WniosekForm {
 
   constructor() {
     const c = this.form.controls;
+    this.wypelnijZTozsamosci();
 
     c.tytul.valueChanges.pipe(takeUntilDestroyed()).subscribe((t) => {
       przelacz(c.tytulOpis, t === 'INNY');
@@ -140,6 +143,31 @@ export class WniosekForm {
     c.brakUprawnieniaDoKartyElektronicznej.valueChanges.pipe(takeUntilDestroyed()).subscribe((brak) => {
       if (brak) c.rodzajKarty.setValue('TRADYCYJNA');
     });
+  }
+
+  /** Czy dane wnioskodawcy pochodzą od dostawcy tożsamości (bank). */
+  readonly tozsamoscPotwierdzona = computed(() => !!this.auth.uzytkownik()?.pesel);
+
+  /**
+   * Imiona, nazwisko i PESEL potwierdzone przy logowaniu wypełniają dane wnioskodawcy i są zablokowane
+   * (serwer i tak wymaga zgodności PESEL z tożsamością).
+   */
+  private wypelnijZTozsamosci(): void {
+    const u = this.auth.uzytkownik();
+    if (!u) return;
+    const w = this.form.controls.wnioskodawca;
+    const ustaw = (pole: string, wartosc: string | boolean | null) => {
+      if (wartosc === null) return;
+      const c = w.get(pole)!;
+      c.setValue(wartosc);
+      c.disable({ emitEvent: false });
+    };
+    ustaw('imiona', u.imiona);
+    ustaw('nazwisko', u.nazwisko);
+    if (u.pesel) {
+      ustaw('brakPesel', false);
+      ustaw('pesel', u.pesel);
+    }
   }
 
   get czlonkowie(): FormArray<FormGroup> {
@@ -252,6 +280,7 @@ export class WniosekForm {
     this.wyslano.set(false);
     this.czlonkowie.clear();
     this.form.reset();
+    this.wypelnijZTozsamosci();
     window.scrollTo({ top: 0 });
   }
 

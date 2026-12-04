@@ -31,3 +31,12 @@ app:
       adres: al. Ujazdowskie 11, 00-950 Warszawa
     - nazwa: Minister Finansów
       adres: ul. Świętokrzyska 12, 00-916 Warszawa
+  auth:
+    # Testowe logowanie bez banku. NIGDY nie włączaj na produkcji – włączane w profilu "dev".
+    logowanie-testowe: false
+    # Dokąd wraca przeglądarka po zalogowaniu przez dostawcę OIDC (adres aplikacji Angular).
+    adres-po-zalogowaniu: /
+    # Nazwy atrybutów (claims) w tokenie ID dostawcy – zależą od dostawcy, zob. README.
+    claim-pesel: pesel
+    claim-imiona: given_name
+    claim-nazwisko: family_name

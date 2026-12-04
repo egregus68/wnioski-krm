@@ -82,6 +82,9 @@
       <ng-container
         [ngTemplateOutlet]="osoba"
         [ngTemplateOutletContext]="{ $implicit: form.controls.wnioskodawca, id: 'wn' }" />
+      @if (tozsamoscPotwierdzona()) {
+        <p class="hint">🔒 Imię, nazwisko i numer PESEL zostały potwierdzone przy logowaniu i nie można ich zmienić.</p>
+      }
     </fieldset>
 
     <!-- ===== 4. Adres i kontakt ===== -->
@@ -294,11 +297,13 @@
         @if (blad(g.get('nazwisko')); as e) { <small class="err">{{ e }}</small> }
       </div>
     </div>
-    <label class="check">
-      <input type="checkbox" formControlName="brakPesel" />
-      Nie nadano numeru PESEL
-    </label>
-    @if (g.get('pesel').enabled) {
+    @if (g.get('brakPesel').enabled) {
+      <label class="check">
+        <input type="checkbox" formControlName="brakPesel" />
+        Nie nadano numeru PESEL
+      </label>
+    }
+    @if (!g.get('brakPesel').value) {
       <div class="field narrow">
         <label [for]="id + '-pesel'">Numer PESEL <span class="req">*</span></label>
         <input [id]="id + '-pesel'" formControlName="pesel" inputmode="numeric" maxlength="11" />

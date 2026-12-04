@@ -1,0 +1,20 @@
+# Profil "oidc": logowanie przez bank u dostawcy tożsamości zgodnego z OpenID Connect.
+# Wartości podaj w zmiennych środowiskowych (nie zapisuj sekretów w repozytorium):
+#   OIDC_ISSUER_URI, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, [OIDC_SCOPES], [OIDC_NAZWA]
+# W panelu dostawcy zarejestruj adres zwrotny: https://<adres-aplikacji>/login/oauth2/code/bank
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          bank:
+            client-name: ${OIDC_NAZWA:Zaloguj się przez swój bank}
+            client-id: ${OIDC_CLIENT_ID}
+            client-secret: ${OIDC_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: ${OIDC_SCOPES:openid,profile}
+            provider: bank
+        provider:
+          bank:
+            issuer-uri: ${OIDC_ISSUER_URI}

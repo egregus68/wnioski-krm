@@ -11,7 +11,7 @@ import { Wniosek } from '../core/model';
   selector: 'app-wnioski-lista',
   imports: [RouterLink, DatePipe, NazwaPipe],
   template: `
-    <h1>Złożone wnioski</h1>
+    <h1>Moje wnioski</h1>
     @if (wnioski(); as stan) {
       @if (stan.blad) {
         <div class="alert alert-error">Nie udało się pobrać listy wniosków.</div>

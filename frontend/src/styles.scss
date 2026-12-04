@@ -124,6 +124,12 @@ textarea {
     border-color: var(--c-primary);
   }
 
+  &:disabled {
+    background: var(--c-bg);
+    color: var(--c-muted);
+    cursor: not-allowed;
+  }
+
   &.ng-invalid.ng-touched {
     border-color: var(--c-error);
     background: var(--c-error-bg);

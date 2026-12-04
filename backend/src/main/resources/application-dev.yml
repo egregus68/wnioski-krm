@@ -1,0 +1,4 @@
+# Profil deweloperski: logowanie testowe zamiast banku.
+app:
+  auth:
+    logowanie-testowe: true

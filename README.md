@@ -10,8 +10,10 @@ Aplikacja do składania wniosków o przyznanie Karty, zgodnie z ust. 5–8 przep
 Wymagania: JDK 21+, Maven 3.9+, Node.js 22+.
 
 ```bash
-cd backend && mvn spring-boot:run
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
+
+Profil `dev` włącza **logowanie testowe** (imię, nazwisko i PESEL wpisywane ręcznie) zamiast logowania przez bank.
 
 ```bash
 cd frontend && npm install && npm start
@@ -30,15 +32,49 @@ cd backend && mvn test
 cd frontend && npx ng test --watch=false
 ```
 
+## Logowanie przez bank (OpenID Connect)
+
+Wniosek może złożyć tylko zalogowana osoba. Tożsamość potwierdza dostawca zgodny z OpenID Connect,
+np. operator usługi „zaloguj się przez swój bank”. Backend działa jako klient OIDC i trzyma sesję po stronie serwera
+(wzorzec BFF): przeglądarka dostaje tylko ciasteczko sesji, bez tokenów. Żądania modyfikujące chroni token CSRF.
+
+- Imiona, nazwisko i PESEL z tokenu ID wypełniają dane wnioskodawcy i są zablokowane do edycji.
+  Serwer odrzuca wniosek, w którym PESEL wnioskodawcy różni się od potwierdzonego.
+- Każdy widzi wyłącznie własne wnioski (lista „Moje wnioski”). Cudzy wniosek zwraca 404.
+- Atrybut z PESEL-em, który nie jest poprawnym numerem PESEL, jest pomijany.
+
+Uruchomienie z prawdziwym dostawcą (profil `oidc`, dane ze zmiennych środowiskowych):
+
+```bash
+export OIDC_ISSUER_URI=https://dostawca.example/  OIDC_CLIENT_ID=...  OIDC_CLIENT_SECRET=...
+```
+
+```bash
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=oidc
+```
+
+U dostawcy zarejestruj adres zwrotny `https://<adres-aplikacji>/login/oauth2/code/bank`
+(lokalnie: `http://localhost:4200/login/oauth2/code/bank`, przez proxy Angulara).
+Nazwy atrybutów zależą od dostawcy. Ustawia się je w `app.auth.claim-pesel`, `claim-imiona` i `claim-nazwisko`
+(domyślnie `pesel`, `given_name`, `family_name`). Opcjonalnie: `OIDC_SCOPES` (zakresy dające dostęp do PESEL-u),
+`OIDC_NAZWA` (napis na przycisku). Na produkcji ustaw `app.auth.adres-po-zalogowaniu` na adres aplikacji.
+
+| Ścieżka | Opis |
+|---|---|
+| `GET /api/auth/me` | zalogowana osoba (albo `null`), dostępni dostawcy, czy działa logowanie testowe |
+| `GET /oauth2/authorization/bank` | rozpoczęcie logowania u dostawcy |
+| `POST /api/auth/logowanie-testowe` | logowanie testowe (tylko `app.auth.logowanie-testowe=true`) |
+| `POST /api/auth/wyloguj` | zakończenie sesji |
+
 ## API
 
 | Metoda | Ścieżka             | Opis                                                      |
 |--------|---------------------|-----------------------------------------------------------|
 | GET    | `/api/organy`       | aktywne organy właściwe do przyznania Karty (lista wyboru) |
 | GET    | `/api/slowniki`     | słowniki formularza (tytuły, stany cywilne, …) i klauzula |
-| POST   | `/api/wnioski`      | złożenie wniosku (201 albo 400 z listą `bledy[pole, komunikat]`) |
-| GET    | `/api/wnioski`      | lista złożonych wniosków                                  |
-| GET    | `/api/wnioski/{id}` | szczegóły wniosku                                         |
+| POST   | `/api/wnioski`      | złożenie wniosku (wymaga logowania; 201 albo 400 z listą `bledy[pole, komunikat]`) |
+| GET    | `/api/wnioski`      | wnioski zalogowanej osoby (wymaga logowania)              |
+| GET    | `/api/wnioski/{id}` | szczegóły własnego wniosku (wymaga logowania)             |
 
 ## Odwzorowanie przepisów
 
@@ -62,4 +98,6 @@ Reguły walidacji działają w przeglądarce i są powtórzone na serwerze (`Wni
 
 - Lista tytułów (`TytulPrzyznania`) i stanów cywilnych jest przykładowa. Należy ją dostosować do pełnego tekstu ustawy (art. 4).
 - **Lista organów jest przykładowa** (4 ministerstwa). Trzeba ją zweryfikować z przepisami. Startowa lista jest w `backend/src/main/resources/application.yml` (`app.organy`) i trafia do tabeli `organ` tylko wtedy, gdy ta jest pusta. Później organy edytuje się w bazie. Ustawienie `aktywny = false` ukrywa organ w formularzu, a złożone wnioski zachowują jego nazwę i adres.
-- Brak uwierzytelniania (np. login.gov.pl) i obsługi statusów po stronie Organu. Baza H2 służy do celów deweloperskich.
+- Logowanie wymaga umowy z dostawcą tożsamości: client ID, secret, adres wystawcy i zakresy dające PESEL.
+  Wylogowanie kończy tylko sesję aplikacji, nie sesję u dostawcy.
+- Brak obsługi statusów po stronie Organu. Baza H2 i sesje w pamięci serwera służą do celów deweloperskich.

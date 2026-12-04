@@ -2,7 +2,9 @@ package pl.karta.wnioski.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.karta.wnioski.auth.Uzytkownik;
 import pl.karta.wnioski.dto.AdresDto;
+import pl.karta.wnioski.dto.BladPola;
 import pl.karta.wnioski.dto.CzlonekRodzinyDto;
 import pl.karta.wnioski.dto.DaneOsoboweDto;
 import pl.karta.wnioski.dto.WniosekRequest;
@@ -29,11 +31,18 @@ public class WniosekService {
     }
 
     @Transactional
-    public Wniosek zloz(WniosekRequest r) {
+    public Wniosek zloz(WniosekRequest r, Uzytkownik u) {
+        // PESEL potwierdzony przy logowaniu musi być PESEL-em wnioskodawcy
+        if (u.pesel() != null && (r.wnioskodawca().brakPesel() || !u.pesel().equals(trim(r.wnioskodawca().pesel())))) {
+            throw new BladWalidacjiException(List.of(new BladPola("wnioskodawca.pesel",
+                    "Numer PESEL wnioskodawcy musi być zgodny z tożsamością potwierdzoną przy logowaniu")));
+        }
         Organ organ = organRepository.findByIdAndAktywnyTrue(r.organId()).orElse(null);
         validator.waliduj(r, organ != null);
 
         Wniosek w = new Wniosek();
+        w.setWlasciciel(u.identyfikator());
+        w.setPotwierdzonoPrzez(u.dostawca());
         w.setDataZlozenia(LocalDateTime.now(clock));
         w.setStatus(StatusWniosku.ZLOZONY);
         w.setOrganId(organ.getId());
@@ -42,6 +51,9 @@ public class WniosekService {
         w.setTytul(r.tytul());
         w.setTytulOpis(r.tytul() == TytulPrzyznania.INNY ? trim(r.tytulOpis()) : null);
         w.setWnioskodawca(mapuj(r.wnioskodawca()));
+        // imiona i nazwisko potwierdzone przez dostawcę tożsamości mają pierwszeństwo
+        if (u.imiona() != null) w.getWnioskodawca().setImiona(u.imiona());
+        if (u.nazwisko() != null) w.getWnioskodawca().setNazwisko(u.nazwisko());
 
         w.setNumerDokumentuUprawniajacego(trim(r.numerDokumentuUprawniajacego()));
         // numery szczególne zapisujemy tylko dla właściwego tytułu
@@ -75,13 +87,13 @@ public class WniosekService {
     }
 
     @Transactional(readOnly = true)
-    public List<Wniosek> lista() {
-        return repository.findAllByOrderByDataZlozeniaDesc();
+    public List<Wniosek> lista(Uzytkownik u) {
+        return repository.findAllByWlascicielOrderByDataZlozeniaDesc(u.identyfikator());
     }
 
     @Transactional(readOnly = true)
-    public Wniosek pobierz(Long id) {
-        return repository.findById(id)
+    public Wniosek pobierz(Long id, Uzytkownik u) {
+        return repository.findByIdAndWlasciciel(id, u.identyfikator())
                 .orElseThrow(() -> new NieZnalezionoException("Nie znaleziono wniosku o id " + id));
     }
 

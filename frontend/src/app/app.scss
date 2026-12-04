@@ -51,3 +51,30 @@
     font-weight: 700;
   }
 }
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+
+  &__name {
+    font-size: 0.9rem;
+    opacity: 0.9;
+  }
+
+  &__logout {
+    font: inherit;
+    font-size: 0.9rem;
+    color: #fff;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 6px;
+    padding: 0.3rem 0.75rem;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
+}

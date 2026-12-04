@@ -1,0 +1,61 @@
+<section class="card login">
+  <h1>Zaloguj się</h1>
+  <p class="lead">
+    Aby złożyć wniosek o przyznanie Karty, potwierdź swoją tożsamość. Twoje imię, nazwisko i numer PESEL zostaną
+    przekazane do wniosku przez dostawcę tożsamości.
+  </p>
+
+  @if (blad()) {
+    <div class="alert alert-error" role="alert">Logowanie nie powiodło się lub zostało przerwane. Spróbuj ponownie.</div>
+  }
+  @if (wygasla()) {
+    <div class="alert alert-info" role="status">Sesja wygasła. Zaloguj się ponownie.</div>
+  }
+
+  @if (auth.stan(); as s) {
+    @if (s.dostawcy.length) {
+      <div class="providers">
+        @for (d of s.dostawcy; track d.id) {
+          <button type="button" class="btn btn-primary btn-lg provider" (click)="zalogujPrzez(d)">
+            <span aria-hidden="true" class="provider__icon">🏦</span> {{ d.nazwa }}
+          </button>
+        }
+      </div>
+      <p class="hint">Zostaniesz przekierowany do serwisu dostawcy tożsamości, gdzie wybierzesz swój bank.</p>
+    } @else if (!s.logowanieTestowe) {
+      <div class="alert alert-error">
+        Logowanie nie jest skonfigurowane. Administrator musi wskazać dostawcę tożsamości (profil <code>oidc</code>).
+      </div>
+    }
+
+    @if (s.logowanieTestowe) {
+      <form class="test" [formGroup]="testowy" (ngSubmit)="zalogujTestowo()" novalidate>
+        <p class="test__badge">Logowanie testowe – tylko środowisko deweloperskie</p>
+        <p class="hint">
+          Zastępuje logowanie przez bank podczas pracy lokalnej. Na produkcji jest wyłączone.
+        </p>
+        <div class="grid grid-3">
+          <div class="field">
+            <label for="t-imiona">Imię (imiona)</label>
+            <input id="t-imiona" formControlName="imiona" />
+          </div>
+          <div class="field">
+            <label for="t-nazwisko">Nazwisko</label>
+            <input id="t-nazwisko" formControlName="nazwisko" />
+          </div>
+          <div class="field">
+            <label for="t-pesel">PESEL</label>
+            <input id="t-pesel" formControlName="pesel" inputmode="numeric" maxlength="11" />
+            @if (testowy.controls.pesel.touched && testowy.controls.pesel.invalid) {
+              <small class="err">Nieprawidłowy numer PESEL</small>
+            }
+          </div>
+        </div>
+        @if (bladTestowy(); as e) { <small class="err">{{ e }}</small> }
+        <button type="submit" class="btn" [disabled]="wysylanie()">Zaloguj testowo</button>
+      </form>
+    }
+  } @else {
+    <p class="muted">Ładowanie…</p>
+  }
+</section>

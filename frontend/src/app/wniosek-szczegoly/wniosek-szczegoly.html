@@ -38,6 +38,10 @@
       <dd>{{ w.wnioskodawca.imiona }} {{ w.wnioskodawca.nazwisko }}</dd>
       <dt>Identyfikacja</dt>
       <dd>{{ tozsamosc(w.wnioskodawca) }}</dd>
+      @if (w.potwierdzonoPrzez) {
+        <dt>Tożsamość potwierdzona przez</dt>
+        <dd>{{ w.potwierdzonoPrzez === 'test' ? 'logowanie testowe' : w.potwierdzonoPrzez }}</dd>
+      }
       @if (w.numerDokumentuUprawniajacego) {
         <dt>Dokument uprawniający do złożenia wniosku</dt>
         <dd>{{ w.numerDokumentuUprawniajacego }}</dd>

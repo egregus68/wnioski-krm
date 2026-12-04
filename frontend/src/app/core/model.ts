@@ -87,6 +87,7 @@ export interface Wniosek extends Omit<WniosekRequest, 'oswiadczenieWladzaRodzici
   organAdres: string;
   numer: string;
   dataZlozenia: string;
+  potwierdzonoPrzez: string | null;
   status: string;
   oswiadczenieWladzaRodzicielska: boolean | null;
   klauzula: string | null;

@@ -11,6 +11,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static pl.karta.wnioski.TestoweTozsamosci.zalogowany;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,7 +45,7 @@ class WniosekApiTest {
 
     @Test
     void skladaPoprawnyWniosekWeterana() throws Exception {
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + """
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + """
                         "tytul": "WETERAN",
                         "numerLegitymacjiWeterana": "W-123",
                         "rodzajKarty": "ELEKTRONICZNA"
@@ -56,12 +58,12 @@ class WniosekApiTest {
                 .andExpect(jsonPath("$.organNazwa").value("Minister Finansów"))
                 .andExpect(jsonPath("$.organAdres").value("ul. Świętokrzyska 12, 00-916 Warszawa"));
 
-        mvc.perform(get("/api/wnioski")).andExpect(status().isOk()).andExpect(jsonPath("$", not(empty())));
+        mvc.perform(get("/api/wnioski").with(zalogowany())).andExpect(status().isOk()).andExpect(jsonPath("$", not(empty())));
     }
 
     @Test
     void wymagaNumeruEwidencyjnegoStrazakaPsp() throws Exception {
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + """
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + """
                         "tytul": "STRAZAK_PSP",
                         "rodzajKarty": "TRADYCYJNA"
                         }""")))
@@ -71,7 +73,7 @@ class WniosekApiTest {
 
     @Test
     void odrzucaKarteElektronicznaBezUprawnienia() throws Exception {
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + """
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + """
                         "tytul": "ZOLNIERZ",
                         "rodzajKarty": "ELEKTRONICZNA",
                         "brakUprawnieniaDoKartyElektronicznej": true
@@ -82,7 +84,7 @@ class WniosekApiTest {
 
     @Test
     void odrzucaNieprawidlowyPeselIWymagaDokumentuGdyBrakPesel() throws Exception {
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content(zOrganem("""
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(zOrganem("""
                         {
                           "organId": ORGAN, "tytul": "ZOLNIERZ", "rodzajKarty": "TRADYCYJNA",
                           "wnioskodawca": {"imiona": "Jan", "nazwisko": "Nowak", "pesel": "12345678901"},
@@ -91,7 +93,7 @@ class WniosekApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.bledy[*].pole", hasItem("wnioskodawca.pesel")));
 
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content(zOrganem("""
+        mvc.perform(post("/api/wnioski").with(TestoweTozsamosci.bezPesel()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(zOrganem("""
                         {
                           "organId": ORGAN, "tytul": "ZOLNIERZ", "rodzajKarty": "TRADYCYJNA",
                           "wnioskodawca": {"imiona": "Jan", "nazwisko": "Nowak", "brakPesel": true},
@@ -113,14 +115,14 @@ class WniosekApiTest {
                   "niezdolnosc": null
                 }],
                 """;
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + czlonkowie + """
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + czlonkowie + """
                         "tytul": "ZOLNIERZ", "rodzajKarty": "TRADYCYJNA"
                         }""")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.bledy[*].pole",
                         hasItems("oswiadczenieWladzaRodzicielska", "klauzulaOdpowiedzialnosci")));
 
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + czlonkowie + """
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(zOrganem("{" + WNIOSKODAWCA + czlonkowie + """
                         "tytul": "ZOLNIERZ", "rodzajKarty": "TRADYCYJNA",
                         "oswiadczenieWladzaRodzicielska": true, "klauzulaOdpowiedzialnosci": true
                         }""")))
@@ -148,7 +150,7 @@ class WniosekApiTest {
                   "wnioskodawca": {"imiona": "Jan", "nazwisko": "Nowak", "pesel": "44051401359"},
                   "adresKorespondencyjny": {"nrDomu": "1", "kodPocztowy": "00-001", "miejscowosc": "X", "kraj": "Polska"}
                 }""";
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content(body.formatted(999_999)))
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body.formatted(999_999)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.bledy[*].pole", hasItem("organId")));
 
@@ -156,7 +158,7 @@ class WniosekApiTest {
         nieaktywny.setAktywny(false);
         nieaktywny = organy.save(nieaktywny);
         mvc.perform(get("/api/organy")).andExpect(jsonPath("$[*].nazwa", not(hasItem("Organ zlikwidowany"))));
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(body.formatted(nieaktywny.getId())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.bledy[*].pole", hasItem("organId")));
@@ -164,7 +166,7 @@ class WniosekApiTest {
 
     @Test
     void wymagaWyboruOrganu() throws Exception {
-        mvc.perform(post("/api/wnioski").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(post("/api/wnioski").with(zalogowany()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
                         {
                           "tytul": "ZOLNIERZ", "rodzajKarty": "TRADYCYJNA",
                           "wnioskodawca": {"imiona": "Jan", "nazwisko": "Nowak", "pesel": "44051401359"},

@@ -21,6 +21,14 @@ public class Wniosek {
     @Column(unique = true)
     private String numer;
 
+    /** Identyfikator zalogowanej osoby, która złożyła wniosek (PESEL albo sub@dostawca). */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(nullable = false)
+    private String wlasciciel;
+
+    /** Dostawca tożsamości użyty przy składaniu wniosku (np. identyfikator banku/OIDC albo "test"). */
+    private String potwierdzonoPrzez;
+
     @Column(nullable = false)
     private LocalDateTime dataZlozenia;
 
@@ -89,6 +97,10 @@ public class Wniosek {
     public Long getId() { return id; }
     public String getNumer() { return numer; }
     public void setNumer(String numer) { this.numer = numer; }
+    public String getWlasciciel() { return wlasciciel; }
+    public void setWlasciciel(String wlasciciel) { this.wlasciciel = wlasciciel; }
+    public String getPotwierdzonoPrzez() { return potwierdzonoPrzez; }
+    public void setPotwierdzonoPrzez(String potwierdzonoPrzez) { this.potwierdzonoPrzez = potwierdzonoPrzez; }
     public LocalDateTime getDataZlozenia() { return dataZlozenia; }
     public void setDataZlozenia(LocalDateTime dataZlozenia) { this.dataZlozenia = dataZlozenia; }
     public StatusWniosku getStatus() { return status; }

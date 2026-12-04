@@ -4,10 +4,16 @@
       <span class="brand__mark" aria-hidden="true">K</span>
       <span>Wnioski o przyznanie Karty</span>
     </a>
-    <nav aria-label="Nawigacja główna">
-      <a routerLink="/wniosek" routerLinkActive="active">Nowy wniosek</a>
-      <a routerLink="/wnioski" routerLinkActive="active">Złożone wnioski</a>
-    </nav>
+    @if (auth.uzytkownik(); as u) {
+      <nav aria-label="Nawigacja główna">
+        <a routerLink="/wniosek" routerLinkActive="active">Nowy wniosek</a>
+        <a routerLink="/wnioski" routerLinkActive="active">Moje wnioski</a>
+      </nav>
+      <div class="user">
+        <span class="user__name" title="Zalogowano przez: {{ u.dostawca }}">{{ u.imiona }} {{ u.nazwisko }}</span>
+        <button type="button" class="user__logout" (click)="wyloguj()">Wyloguj</button>
+      </div>
+    }
   </div>
 </header>
 
