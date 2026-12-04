@@ -18,16 +18,26 @@
     <!-- ===== 1. Organ ===== -->
     <fieldset class="card">
       <legend><span class="step">1</span> Organ właściwy do przyznania Karty</legend>
-      <div class="field">
-        <label for="organNazwa">Nazwa Organu <span class="req">*</span></label>
-        <input id="organNazwa" formControlName="organNazwa" />
-        @if (blad(form.controls.organNazwa); as e) { <small class="err">{{ e }}</small> }
-      </div>
-      <div class="field">
-        <label for="organAdres">Adres Organu <span class="req">*</span></label>
-        <textarea id="organAdres" rows="2" formControlName="organAdres"></textarea>
-        @if (blad(form.controls.organAdres); as e) { <small class="err">{{ e }}</small> }
-      </div>
+      @if (organy() === null) {
+        <div class="alert alert-error">Nie udało się pobrać listy organów. Odśwież stronę.</div>
+      } @else {
+        <div class="field">
+          <label for="organId">Wybierz Organ z listy <span class="req">*</span></label>
+          <select id="organId" formControlName="organId">
+            <option [ngValue]="null" disabled>— wybierz organ —</option>
+            @for (o of organy(); track o.id) { <option [ngValue]="o.id">{{ o.nazwa }}</option> }
+          </select>
+          @if (blad(form.controls.organId); as e) { <small class="err">{{ e }}</small> }
+        </div>
+        @if (wybranyOrgan(); as o) {
+          <dl class="kv organ">
+            <dt>Nazwa Organu</dt>
+            <dd>{{ o.nazwa }}</dd>
+            <dt>Adres Organu</dt>
+            <dd>{{ o.adres }}</dd>
+          </dl>
+        }
+      }
     </fieldset>
 
     <!-- ===== 2. Tytuł ===== -->

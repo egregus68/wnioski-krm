@@ -16,24 +16,29 @@ import java.util.List;
 public class WniosekService {
 
     private final WniosekRepository repository;
+    private final OrganRepository organRepository;
     private final WniosekValidator validator;
     private final Clock clock;
 
-    public WniosekService(WniosekRepository repository, WniosekValidator validator, Clock clock) {
+    public WniosekService(WniosekRepository repository, OrganRepository organRepository,
+                          WniosekValidator validator, Clock clock) {
         this.repository = repository;
+        this.organRepository = organRepository;
         this.validator = validator;
         this.clock = clock;
     }
 
     @Transactional
     public Wniosek zloz(WniosekRequest r) {
-        validator.waliduj(r);
+        Organ organ = organRepository.findByIdAndAktywnyTrue(r.organId()).orElse(null);
+        validator.waliduj(r, organ != null);
 
         Wniosek w = new Wniosek();
         w.setDataZlozenia(LocalDateTime.now(clock));
         w.setStatus(StatusWniosku.ZLOZONY);
-        w.setOrganNazwa(r.organNazwa().trim());
-        w.setOrganAdres(r.organAdres().trim());
+        w.setOrganId(organ.getId());
+        w.setOrganNazwa(organ.getNazwa());
+        w.setOrganAdres(organ.getAdres());
         w.setTytul(r.tytul());
         w.setTytulOpis(r.tytul() == TytulPrzyznania.INNY ? trim(r.tytulOpis()) : null);
         w.setWnioskodawca(mapuj(r.wnioskodawca()));

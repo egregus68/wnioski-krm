@@ -26,8 +26,16 @@ public class WniosekValidator {
         this.clock = clock;
     }
 
-    public void waliduj(WniosekRequest w) {
+    /**
+     * @param organIstnieje czy organ o podanym {@code organId} istnieje i jest aktywny
+     */
+    public void waliduj(WniosekRequest w, boolean organIstnieje) {
         List<BladPola> bledy = new ArrayList<>();
+
+        // ust. 5 pkt 1–2 – organ z listy
+        if (!organIstnieje) {
+            bledy.add(new BladPola("organId", "Wybrany Organ nie istnieje lub nie przyjmuje wniosków"));
+        }
 
         // ust. 5 pkt 3 – tytuł
         if (w.tytul() == TytulPrzyznania.INNY && puste(w.tytulOpis())) {

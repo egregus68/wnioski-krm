@@ -14,7 +14,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ApiService } from '../core/api.service';
-import { BladPola, OdpowiedzBledu, TytulPrzyznania, Wniosek, WniosekRequest } from '../core/model';
+import { BladPola, OdpowiedzBledu, Organ, TytulPrzyznania, Wniosek, WniosekRequest } from '../core/model';
 import { dataUrodzeniaZPesel, peselValidator, wiek } from '../core/pesel';
 
 /** Tytuły, dla których wymagany jest szczególny numer dokumentu (ust. 5 pkt 6 lit. a–d). */
@@ -62,6 +62,8 @@ export class WniosekForm {
 
   readonly slowniki = toSignal(this.api.slowniki().pipe(catchError(() => of(null))), { initialValue: undefined });
 
+  readonly organy = toSignal(this.api.organy().pipe(catchError(() => of(null))), { initialValue: undefined });
+
   readonly wyslano = signal(false);
   readonly wysylanie = signal(false);
   readonly zlozony = signal<Wniosek | null>(null);
@@ -70,8 +72,7 @@ export class WniosekForm {
   readonly saDzieci = signal(false);
 
   readonly form = this.fb.group({
-    organNazwa: ['', [Validators.required, Validators.maxLength(255)]],
-    organAdres: ['', [Validators.required, Validators.maxLength(500)]],
+    organId: [null as number | null, Validators.required],
     tytul: ['' as TytulPrzyznania | '', Validators.required],
     tytulOpis: [{ value: '', disabled: true }, [Validators.required, Validators.maxLength(255)]],
     wnioskodawca: this.osobaGroup(),
@@ -100,6 +101,12 @@ export class WniosekForm {
     rodzajKarty: ['TRADYCYJNA' as 'TRADYCYJNA' | 'ELEKTRONICZNA', Validators.required],
     brakUprawnieniaDoKartyElektronicznej: [false],
   });
+
+  private readonly organId = toSignal(this.form.controls.organId.valueChanges, { initialValue: null });
+  /** Organ wybrany z listy – jego adres jest pokazywany pod polem wyboru. */
+  readonly wybranyOrgan = computed<Organ | null>(
+    () => this.organy()?.find((o) => o.id === this.organId()) ?? null,
+  );
 
   readonly tytul = toSignal(this.form.controls.tytul.valueChanges, { initialValue: '' as TytulPrzyznania | '' });
   readonly numerSzczegolny = computed(() => {
@@ -260,8 +267,7 @@ export class WniosekForm {
       numerDokumentu: o.brakPesel ? puste(o.numerDokumentu) : null,
     });
     return {
-      organNazwa: v.organNazwa,
-      organAdres: v.organAdres,
+      organId: v.organId!,
       tytul: v.tytul as TytulPrzyznania,
       tytulOpis: puste(v.tytulOpis),
       wnioskodawca: osoba(v.wnioskodawca),

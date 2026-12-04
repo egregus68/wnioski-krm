@@ -9,8 +9,8 @@ import java.util.List;
 
 /** Dane wniosku o przyznanie Karty przesyłane z formularza. */
 public record WniosekRequest(
-        @NotBlank(message = "Nazwa Organu jest wymagana") @Size(max = 255) String organNazwa,
-        @NotBlank(message = "Adres Organu jest wymagany") @Size(max = 500) String organAdres,
+        /* organ wybrany z listy /api/organy; jego nazwa i adres są kopiowane do wniosku */
+        @NotNull(message = "Wybierz Organ właściwy do przyznania Karty") Long organId,
         @NotNull(message = "Tytuł przyznania Karty jest wymagany") TytulPrzyznania tytul,
         @Size(max = 255) String tytulOpis,
         @Valid @NotNull(message = "Dane wnioskodawcy są wymagane") DaneOsoboweDto wnioskodawca,

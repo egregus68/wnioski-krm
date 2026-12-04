@@ -34,6 +34,7 @@ cd frontend && npx ng test --watch=false
 
 | Metoda | Ścieżka             | Opis                                                      |
 |--------|---------------------|-----------------------------------------------------------|
+| GET    | `/api/organy`       | aktywne organy właściwe do przyznania Karty (lista wyboru) |
 | GET    | `/api/slowniki`     | słowniki formularza (tytuły, stany cywilne, …) i klauzula |
 | POST   | `/api/wnioski`      | złożenie wniosku (201 albo 400 z listą `bledy[pole, komunikat]`) |
 | GET    | `/api/wnioski`      | lista złożonych wniosków                                  |
@@ -43,7 +44,7 @@ cd frontend && npx ng test --watch=false
 
 | Przepis | Formularz / reguła |
 |---|---|
-| ust. 5 pkt 1–2 | nazwa i adres Organu (wymagane) |
+| ust. 5 pkt 1–2 | Organ wybierany z listy (`organId`). Serwer kopiuje do wniosku jego nazwę i adres z chwili złożenia |
 | ust. 5 pkt 3 | tytuł przyznania Karty (słownik `TytulPrzyznania`; „Inny” wymaga opisu) |
 | ust. 5 pkt 4–5 | imiona, nazwisko, PESEL (suma kontrolna i data) albo, gdy nie nadano PESEL, rodzaj i numer dokumentu tożsamości |
 | ust. 5 pkt 6 | numer dokumentu uprawniającego (opcjonalny); lit. a–d: numer ewidencyjny PSP, legitymacja OSP, legitymacja weterana albo weterana poszkodowanego, wymagane zależnie od tytułu |
@@ -60,5 +61,5 @@ Reguły walidacji działają w przeglądarce i są powtórzone na serwerze (`Wni
 ## Do uzupełnienia
 
 - Lista tytułów (`TytulPrzyznania`) i stanów cywilnych jest przykładowa. Należy ją dostosować do pełnego tekstu ustawy (art. 4).
-- Nazwę i adres Organu wpisuje się ręcznie. Można je zastąpić słownikiem organów.
+- **Lista organów jest przykładowa** (4 ministerstwa). Trzeba ją zweryfikować z przepisami. Startowa lista jest w `backend/src/main/resources/application.yml` (`app.organy`) i trafia do tabeli `organ` tylko wtedy, gdy ta jest pusta. Później organy edytuje się w bazie. Ustawienie `aktywny = false` ukrywa organ w formularzu, a złożone wnioski zachowują jego nazwę i adres.
 - Brak uwierzytelniania (np. login.gov.pl) i obsługi statusów po stronie Organu. Baza H2 służy do celów deweloperskich.

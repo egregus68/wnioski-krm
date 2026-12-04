@@ -20,3 +20,14 @@ spring:
 app:
   cors:
     allowed-origins: http://localhost:4200
+  # Początkowa lista organów właściwych do przyznania Karty. Wczytywana tylko do pustej tabeli "organ".
+  # PRZYKŁADOWE WPISY – zweryfikuj z przepisami i uzupełnij przed wdrożeniem.
+  organy:
+    - nazwa: Minister Obrony Narodowej
+      adres: al. Niepodległości 218, 00-911 Warszawa
+    - nazwa: Minister Spraw Wewnętrznych i Administracji
+      adres: ul. Stefana Batorego 5, 02-591 Warszawa
+    - nazwa: Minister Sprawiedliwości
+      adres: al. Ujazdowskie 11, 00-950 Warszawa
+    - nazwa: Minister Finansów
+      adres: ul. Świętokrzyska 12, 00-916 Warszawa

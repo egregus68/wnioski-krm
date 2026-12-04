@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
-import { Slowniki, Wniosek, WniosekRequest } from './model';
+import { Organ, Slowniki, Wniosek, WniosekRequest } from './model';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -10,6 +10,10 @@ export class ApiService {
 
   slowniki(): Observable<Slowniki> {
     return this.slowniki$;
+  }
+
+  organy(): Observable<Organ[]> {
+    return this.http.get<Organ[]>('/api/organy');
   }
 
   zloz(wniosek: WniosekRequest): Observable<Wniosek> {

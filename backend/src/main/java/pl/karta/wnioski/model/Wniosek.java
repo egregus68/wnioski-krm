@@ -28,7 +28,8 @@ public class Wniosek {
     @Column(nullable = false)
     private StatusWniosku status;
 
-    // ust. 5 pkt 1–2
+    // ust. 5 pkt 1–2 – identyfikator organu oraz kopia jego nazwy i adresu z chwili złożenia wniosku
+    private Long organId;
     @Column(nullable = false)
     private String organNazwa;
     @Column(nullable = false, length = 500)
@@ -92,6 +93,8 @@ public class Wniosek {
     public void setDataZlozenia(LocalDateTime dataZlozenia) { this.dataZlozenia = dataZlozenia; }
     public StatusWniosku getStatus() { return status; }
     public void setStatus(StatusWniosku status) { this.status = status; }
+    public Long getOrganId() { return organId; }
+    public void setOrganId(Long organId) { this.organId = organId; }
     public String getOrganNazwa() { return organNazwa; }
     public void setOrganNazwa(String organNazwa) { this.organNazwa = organNazwa; }
     public String getOrganAdres() { return organAdres; }

@@ -14,6 +14,12 @@ export interface Slowniki {
   klauzula: string;
 }
 
+export interface Organ {
+  id: number;
+  nazwa: string;
+  adres: string;
+}
+
 export type TytulPrzyznania =
   | 'ZOLNIERZ'
   | 'FUNKCJONARIUSZ'
@@ -55,8 +61,7 @@ export interface CzlonekRodziny {
 }
 
 export interface WniosekRequest {
-  organNazwa: string;
-  organAdres: string;
+  organId: number;
   tytul: TytulPrzyznania;
   tytulOpis: string | null;
   wnioskodawca: DaneOsobowe;
@@ -78,6 +83,8 @@ export interface WniosekRequest {
 
 export interface Wniosek extends Omit<WniosekRequest, 'oswiadczenieWladzaRodzicielska'> {
   id: number;
+  organNazwa: string;
+  organAdres: string;
   numer: string;
   dataZlozenia: string;
   status: string;
