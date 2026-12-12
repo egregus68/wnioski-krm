@@ -21,6 +21,12 @@ export class App {
   }
 
   wyloguj(): void {
-    this.auth.wyloguj().subscribe(() => this.router.navigate(['/logowanie']));
+    this.auth.wyloguj().subscribe((przekierowanie) => {
+      if (przekierowanie) {
+        window.location.href = przekierowanie; // dostawca wróci na /logowanie
+      } else {
+        this.router.navigate(['/logowanie']);
+      }
+    });
   }
 }

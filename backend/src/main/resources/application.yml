@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: karta-wnioski
+  profiles:
+    group:
+      # profil "keycloak" = logowanie OIDC (profil "oidc") z lokalnym Keycloakiem z docker-compose.yml
+      keycloak: oidc
   datasource:
     url: jdbc:h2:file:./data/karta-wnioski;AUTO_SERVER=TRUE
     username: sa

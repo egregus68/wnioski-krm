@@ -1,0 +1,6 @@
+# Lokalny Keycloak z docker-compose.yml (realm "karta") jako symulacja logowania przez bank.
+# Wartości wyłącznie deweloperskie – zgodne z keycloak/realm-karta.json.
+OIDC_ISSUER_URI: http://localhost:8180/realms/karta
+OIDC_CLIENT_ID: wnioski-krm
+OIDC_CLIENT_SECRET: wnioski-krm-dev-secret
+OIDC_NAZWA: Zaloguj się przez swój bank (Keycloak – test)

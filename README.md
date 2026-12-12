@@ -43,6 +43,48 @@ np. operator usługi „zaloguj się przez swój bank”. Backend działa jako k
 - Każdy widzi wyłącznie własne wnioski (lista „Moje wnioski”). Cudzy wniosek zwraca 404.
 - Atrybut z PESEL-em, który nie jest poprawnym numerem PESEL, jest pomijany.
 
+### Symulacja logowania przez bank: lokalny Keycloak
+
+Repozytorium zawiera gotowy Keycloak (`docker-compose.yml` i `keycloak/realm-karta.json`), który udaje dostawcę
+tożsamości. Pozwala przejść całą ścieżkę: przycisk „Zaloguj się przez swój bank”, strona logowania dostawcy,
+powrót z imieniem, nazwiskiem i PESEL-em, wylogowanie także u dostawcy.
+
+```bash
+docker compose up -d
+```
+
+```bash
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=keycloak
+```
+
+```bash
+cd frontend && npm start
+```
+
+Backend trzeba uruchomić dopiero po starcie Keycloaka, bo przy starcie pobiera jego konfigurację.
+Profil `keycloak` włącza profil `oidc` z ustawieniami z `application-keycloak.yml`. Można dodać `dev`
+(`-Dspring-boot.run.profiles=keycloak,dev`), żeby mieć na stronie logowania oba sposoby.
+
+Testowi użytkownicy (hasło dla wszystkich: `test`):
+
+| Login | Imię i nazwisko | PESEL |
+|---|---|---|
+| `jan.kowalski` | Jan Kowalski | 44051401359 |
+| `anna.nowak` | Anna Nowak | 05312012343 |
+| `piotr.wisniewski` | Piotr Wiśniewski | 78122405678 |
+| `maria.wojcik` | Maria Wójcik | 92030511120 |
+| `tomasz.bezpesel` | Tomasz Zieliński | brak (dostawca nie przekazuje PESEL-u, wnioskodawca wpisuje go sam) |
+
+Konsola administracyjna: http://localhost:8180 (`admin` / `admin`). Tam dodasz kolejnych użytkowników
+(atrybut `pesel` jest w zakładce *Attributes*). Realm wczytuje się z pliku przy każdym starcie kontenera,
+więc zmiany z konsoli giną po restarcie. Trwałe zmiany wprowadzaj w `keycloak/realm-karta.json`.
+
+To symulacja ogólnego dostawcy OpenID Connect, a nie Profilu Zaufanego ani Węzła Krajowego (login.gov.pl),
+który działa na SAML 2.0. Strona logowania jest celowo neutralna i oznaczona jako testowa.
+Sekret klienta i hasła w tych plikach są wyłącznie deweloperskie.
+
+### Prawdziwy dostawca
+
 Uruchomienie z prawdziwym dostawcą (profil `oidc`, dane ze zmiennych środowiskowych):
 
 ```bash
@@ -54,7 +96,8 @@ cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=oidc
 ```
 
 U dostawcy zarejestruj adres zwrotny `https://<adres-aplikacji>/login/oauth2/code/bank`
-(lokalnie: `http://localhost:4200/login/oauth2/code/bank`, przez proxy Angulara).
+(lokalnie: `http://localhost:4200/login/oauth2/code/bank`, przez proxy Angulara)
+oraz adres po wylogowaniu `https://<adres-aplikacji>/logowanie`.
 Nazwy atrybutów zależą od dostawcy. Ustawia się je w `app.auth.claim-pesel`, `claim-imiona` i `claim-nazwisko`
 (domyślnie `pesel`, `given_name`, `family_name`). Opcjonalnie: `OIDC_SCOPES` (zakresy dające dostęp do PESEL-u),
 `OIDC_NAZWA` (napis na przycisku). Na produkcji ustaw `app.auth.adres-po-zalogowaniu` na adres aplikacji.
@@ -64,7 +107,7 @@ Nazwy atrybutów zależą od dostawcy. Ustawia się je w `app.auth.claim-pesel`,
 | `GET /api/auth/me` | zalogowana osoba (albo `null`), dostępni dostawcy, czy działa logowanie testowe |
 | `GET /oauth2/authorization/bank` | rozpoczęcie logowania u dostawcy |
 | `POST /api/auth/logowanie-testowe` | logowanie testowe (tylko `app.auth.logowanie-testowe=true`) |
-| `POST /api/auth/wyloguj` | zakończenie sesji |
+| `POST /api/auth/wyloguj` | zakończenie sesji; 200 z `przekierowanie` (adres wylogowania u dostawcy) albo 204 |
 
 ## API
 
@@ -99,5 +142,5 @@ Reguły walidacji działają w przeglądarce i są powtórzone na serwerze (`Wni
 - Lista tytułów (`TytulPrzyznania`) i stanów cywilnych jest przykładowa. Należy ją dostosować do pełnego tekstu ustawy (art. 4).
 - **Lista organów jest przykładowa** (4 ministerstwa). Trzeba ją zweryfikować z przepisami. Startowa lista jest w `backend/src/main/resources/application.yml` (`app.organy`) i trafia do tabeli `organ` tylko wtedy, gdy ta jest pusta. Później organy edytuje się w bazie. Ustawienie `aktywny = false` ukrywa organ w formularzu, a złożone wnioski zachowują jego nazwę i adres.
 - Logowanie wymaga umowy z dostawcą tożsamości: client ID, secret, adres wystawcy i zakresy dające PESEL.
-  Wylogowanie kończy tylko sesję aplikacji, nie sesję u dostawcy.
+  Jeśli dostawca udostępnia `end_session_endpoint`, wylogowanie kończy też sesję u niego.
 - Brak obsługi statusów po stronie Organu. Baza H2 i sesje w pamięci serwera służą do celów deweloperskich.

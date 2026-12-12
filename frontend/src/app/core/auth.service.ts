@@ -66,11 +66,15 @@ export class AuthService {
       .pipe(tap((u) => this._stan.update((s) => (s ? { ...s, uzytkownik: u } : s))));
   }
 
-  wyloguj(): Observable<void> {
-    return this.http.post<void>('/api/auth/wyloguj', null).pipe(
-      catchError(() => of(undefined)),
+  /**
+   * Kończy sesję w aplikacji. Zwraca adres wylogowania u dostawcy tożsamości (np. Keycloak),
+   * pod który trzeba przejść, by zakończyć także sesję u dostawcy, albo null.
+   */
+  wyloguj(): Observable<string | null> {
+    return this.http.post<{ przekierowanie?: string } | null>('/api/auth/wyloguj', null).pipe(
+      map((odp) => odp?.przekierowanie ?? null),
+      catchError(() => of(null)),
       tap(() => this.wyczysc()),
-      map(() => undefined),
     );
   }
 

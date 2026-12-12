@@ -1,0 +1,21 @@
+# Lokalny Keycloak symulujący logowanie przez bank (OpenID Connect).
+# Tylko do pracy deweloperskiej: tryb start-dev, baza w pamięci, hasła testowe.
+#
+#   docker compose up -d
+#   konsola administracyjna: http://localhost:8180  (admin / admin)
+#
+# Realm "karta" wczytuje się z keycloak/realm-karta.json przy każdym starcie
+# (zmiany wprowadzone w konsoli znikają po restarcie kontenera).
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm", "--http-port=8180"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+    ports:
+      - "8180:8180"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro

@@ -9,7 +9,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 /**
  * Sesja po stronie serwera (wzorzec BFF): aplikacja Angular nie widzi tokenów dostawcy tożsamości,
@@ -31,7 +30,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .logout(l -> l
                         .logoutUrl("/api/auth/wyloguj")
-                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)));
+                        .logoutSuccessHandler(new WylogowanieHandler(rejestracje, props)));
 
         // logowanie przez dostawcę OIDC (bank) – tylko gdy skonfigurowano co najmniej jedną rejestrację
         if (rejestracje.getIfAvailable() != null) {
